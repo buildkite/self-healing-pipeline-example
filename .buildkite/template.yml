@@ -1,0 +1,8 @@
+name: "Self-Healing Pipeline Example"
+description: "An example pipeline that uses dynamic pipelines and Claude Code to automatically diagnose and fix broken PR builds."
+emoji: ":wrench:"
+languages:
+  - "TypeScript"
+steps:
+  - label: ":pipeline:"
+    command: "buildkite-agent pipeline upload"
