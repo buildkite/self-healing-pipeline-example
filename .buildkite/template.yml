@@ -1,6 +1,7 @@
 name: "Self-Healing Pipeline Example"
 description: "An example pipeline that uses dynamic pipelines and Claude Code to automatically diagnose and fix broken PR builds."
 emoji: ":wrench:"
+color: "#FEF3C7"
 languages:
   - "TypeScript"
 steps:

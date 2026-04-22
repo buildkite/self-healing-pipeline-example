@@ -19,6 +19,29 @@ This example demonstrates a **self-healing pipeline** built with Buildkite [dyna
 6. That step launches Claude Code in a Docker container with access to the repo, the failed build logs (via the [Buildkite MCP server](https://github.com/buildkite/buildkite-mcp-server)), and GitHub (via `gh` CLI)
 7. Claude reads the logs, diagnoses the issue, creates a fix on a new branch, opens a PR, and verifies it passes CI
 
+### The handler pattern
+
+The core of the handler is short — read the webhook payload from build metadata, evaluate whether to act, and generate a step with the Buildkite SDK:
+
+```typescript
+// 1. Read the webhook payload that Buildkite stored as build metadata
+const payload = JSON.parse(
+  execSync("buildkite-agent meta-data get buildkite:webhook").toString(),
+);
+
+// 2. Evaluate the condition — right event, right label?
+if (payload.action !== "labeled" || payload.label.name !== process.env.TRIGGER_ON_LABEL) {
+  process.exit(0);
+}
+
+// 3. Generate a step with the Buildkite SDK and pipe it into `pipeline upload`
+const pipeline = new Pipeline();
+pipeline.addStep({ label: ":robot_face: Fix the build", command: "scripts/claude.sh" });
+execSync("buildkite-agent pipeline upload", { input: pipeline.toYAML() });
+```
+
+The real handler also calls the Buildkite API between steps 2 and 3 to confirm there's an actual failing build on the PR's head commit — see [`scripts/handler.ts`](./scripts/handler.ts).
+
 The key Buildkite features at play:
 
 - **`buildkite-agent pipeline upload`** — adding steps to a running build based on runtime conditions
@@ -45,7 +68,7 @@ To run this yourself, you'll need:
 
 1. Fork this repo
 2. Create a Buildkite pipeline pointing to your fork with webhook support enabled
-3. Configure a GitHub webhook to send `pull_request` events with the `labeled` action to Buildkite
+3. Configure a [GitHub webhook](https://buildkite.com/docs/integrations/github#setting-up-github-webhooks) to send `pull_request` events with the `labeled` action to Buildkite
 4. Set up the required secrets in your Buildkite pipeline: `GITHUB_TOKEN` and `BUILDKITE_API_TOKEN`
 5. Add the `buildkite-fix` label to a PR with a failing build and watch it go
 
